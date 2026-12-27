@@ -26,6 +26,6 @@
 | NFR-06 | All HTTP response bodies closed via `.use {}` to prevent resource leaks | Implemented |
 | NFR-07 | Flow runs on `Dispatchers.IO` | Implemented |
 | NFR-08 | Library published to GitHub Packages (`de.majuwa.android:login-flow-nextcloud`) | Implemented |
-| NFR-09 | CI runs tests on every push and pull request | Implemented |
+| NFR-09 | CI runs formatting checks, static analysis and tests on pushes and pull requests to `main` | Implemented |
 | NFR-10 | Secrets not committed to source control | Policy |
 | NFR-11 | Unit tests cover origin validation, timeout, happy path, non-2xx init, WaitingForBrowser ordering | Implemented |

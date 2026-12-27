@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.detekt)
     `maven-publish`
 }
 
@@ -14,6 +15,11 @@ java {
 
 kotlin {
     jvmToolchain(17)
+}
+
+detekt {
+    config.setFrom(files("$rootDir/detekt.yml"))
+    buildUponDefaultConfig = true
 }
 
 dependencies {
