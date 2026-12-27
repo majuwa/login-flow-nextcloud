@@ -5,7 +5,9 @@ package de.majuwa.android.nextcloudlogin
  */
 public sealed class LoginFlowState {
     /** The user must open [loginUrl] in a browser to approve the login. */
-    public data class WaitingForBrowser(val loginUrl: String) : LoginFlowState()
+    public data class WaitingForBrowser(
+        val loginUrl: String,
+    ) : LoginFlowState()
 
     /** Authentication succeeded. Credentials are ready to use. */
     public data class Authenticated(
@@ -18,5 +20,7 @@ public sealed class LoginFlowState {
     }
 
     /** Authentication failed. [message] contains a human-readable reason. */
-    public data class Failed(val message: String) : LoginFlowState()
+    public data class Failed(
+        val message: String,
+    ) : LoginFlowState()
 }

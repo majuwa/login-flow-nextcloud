@@ -25,7 +25,11 @@ internal fun buildOrigin(url: String): String =
  *
  * Prevents token theft and phishing via a compromised server response.
  */
-internal fun validateSameOrigin(serverBaseUrl: String, pollEndpoint: String, loginUrl: String): String? {
+internal fun validateSameOrigin(
+    serverBaseUrl: String,
+    pollEndpoint: String,
+    loginUrl: String,
+): String? {
     val serverOrigin = buildOrigin(serverBaseUrl)
     if (serverOrigin.isBlank() || buildOrigin(pollEndpoint) != serverOrigin) {
         return "Poll endpoint origin does not match server"

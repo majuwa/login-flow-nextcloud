@@ -19,7 +19,9 @@ private const val CONNECT_TIMEOUT_SECONDS = 30L
 private const val READ_TIMEOUT_SECONDS = 30L
 
 /**
- * Implements the [Nextcloud Login Flow v2](https://docs.nextcloud.com/server/latest/developer_manual/client_apis/LoginFlow/index.html).
+ * Implements the [Nextcloud Login Flow v2][spec].
+ *
+ * [spec]: https://docs.nextcloud.com/server/latest/developer_manual/client_apis/LoginFlow/index.html
  *
  * Usage:
  * ```kotlin
@@ -38,17 +40,19 @@ public class NextcloudLoginFlow(
     private val maxPollDurationMs: Long = DEFAULT_MAX_POLL_DURATION_MS,
 ) {
     private val httpClient: OkHttpClient =
-        OkHttpClient.Builder()
+        OkHttpClient
+            .Builder()
             .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .addInterceptor { chain ->
                 chain.proceed(
-                    chain.request().newBuilder()
+                    chain
+                        .request()
+                        .newBuilder()
                         .header("User-Agent", userAgent)
                         .build(),
                 )
-            }
-            .build()
+            }.build()
 
     /**
      * Returns a cold [Flow] that drives the Nextcloud Login Flow v2 for [serverUrl].
@@ -104,19 +108,23 @@ public class NextcloudLoginFlow(
                 }
             }
             emit(LoginFlowState.Failed("Login timed out. Please try again."))
-        }
-            .catch { e -> emit(LoginFlowState.Failed(e.message ?: "Unexpected error")) }
+        }.catch { e -> emit(LoginFlowState.Failed(e.message ?: "Unexpected error")) }
             .flowOn(Dispatchers.IO)
 
     private fun buildInitRequest(baseUrl: String): Request =
-        Request.Builder()
+        Request
+            .Builder()
             .url("$baseUrl/index.php/login/v2")
             .post(FormBody.Builder().build())
             .header("OCS-APIREQUEST", "true")
             .build()
 
-    private fun buildPollRequest(pollEndpoint: String, pollToken: String): Request =
-        Request.Builder()
+    private fun buildPollRequest(
+        pollEndpoint: String,
+        pollToken: String,
+    ): Request =
+        Request
+            .Builder()
             .url(pollEndpoint)
             .post(FormBody.Builder().add("token", pollToken).build())
             .build()

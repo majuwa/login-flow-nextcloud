@@ -209,11 +209,12 @@ class NextcloudLoginFlowTest {
 
     @Test
     fun `Authenticated toString does not expose credentials`() {
-        val state = LoginFlowState.Authenticated(
-            server = "https://example.com",
-            loginName = "alice",
-            appPassword = "super-secret-token",
-        )
+        val state =
+            LoginFlowState.Authenticated(
+                server = "https://example.com",
+                loginName = "alice",
+                appPassword = "super-secret-token",
+            )
         val str = state.toString()
         assertFalse("appPassword must not appear in toString", str.contains("super-secret-token"))
         assertFalse("loginName must not appear in toString", str.contains("alice"))

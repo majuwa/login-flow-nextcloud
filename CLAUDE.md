@@ -55,7 +55,8 @@ lib/src/main/java/de/majuwa/android/nextcloudlogin/
 
 ## After Every Code Change
 
-- [ ] Run `./gradlew :lib:test` — all tests must pass
+- [ ] Run `./gradlew spotlessApply` to format
+- [ ] Run `./gradlew spotlessCheck detekt :lib:test` — all must pass
 - [ ] Update `README.md` if the public API or configuration changes
 - [ ] Update `docs/architecture.md` if the architecture changes
 - [ ] Update `docs/requirements.md` if requirements change

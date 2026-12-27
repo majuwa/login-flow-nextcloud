@@ -98,6 +98,15 @@ val loginFlow = NextcloudLoginFlow(
 - **`.use {}` for responses**: OkHttp response bodies are always closed via `.use {}` to prevent resource leaks.
 - **No secrets in source**: Credentials are passed via environment variables or `gpr.properties` (which is git-ignored).
 
+## Development
+
+```bash
+./gradlew spotlessApply                  # format Kotlin and Gradle files (ktlint)
+./gradlew spotlessCheck detekt :lib:test # the checks CI runs
+```
+
+Style settings live in `.editorconfig`, static analysis rules in `detekt.yml`.
+
 ## Publishing a New Version
 
 1. Bump `version` in `lib/build.gradle.kts`
