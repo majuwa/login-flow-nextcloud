@@ -1,5 +1,6 @@
 package de.majuwa.android.nextcloudlogin
 
+import de.majuwa.android.nextcloudlogin.internal.validateCredentialServer
 import de.majuwa.android.nextcloudlogin.internal.validateSameOrigin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -44,6 +45,9 @@ public class NextcloudLoginFlow(
             .Builder()
             .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            // A redirect could leave the validated origin and could leak the poll token.
+            .followRedirects(false)
+            .followSslRedirects(false)
             .addInterceptor { chain ->
                 chain.proceed(
                     chain
@@ -61,6 +65,9 @@ public class NextcloudLoginFlow(
      * 1. [LoginFlowState.WaitingForBrowser] — open the URL in a browser.
      * 2. [LoginFlowState.Authenticated] — credentials are ready.
      * 3. [LoginFlowState.Failed] — unrecoverable error; collection stops.
+     *
+     * HTTP redirects are never followed, and the poll endpoint, login URL and returned server must all
+     * share the origin of [serverUrl]; pass the server's final URL.
      *
      * The flow runs on [Dispatchers.IO].
      */
@@ -96,9 +103,14 @@ public class NextcloudLoginFlow(
                 httpClient.newCall(buildPollRequest(pollEndpoint, pollToken)).execute().use { response ->
                     if (response.isSuccessful) {
                         val creds = JSONObject(response.body.string())
+                        val server = creds.getString("server")
+                        validateCredentialServer(baseUrl, server)?.let { error ->
+                            emit(LoginFlowState.Failed(error))
+                            return@flow
+                        }
                         emit(
                             LoginFlowState.Authenticated(
-                                server = creds.getString("server").trimEnd('/'),
+                                server = server.trimEnd('/'),
                                 loginName = creds.getString("loginName"),
                                 appPassword = creds.getString("appPassword"),
                             ),

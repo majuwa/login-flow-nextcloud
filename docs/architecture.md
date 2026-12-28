@@ -11,7 +11,7 @@ lib/src/main/java/de/majuwa/android/nextcloudlogin/
 ├── LoginFlowState.kt          # Sealed class — public API
 ├── NextcloudLoginFlow.kt      # Main class — public API
 └── internal/
-    └── OriginValidator.kt     # buildOrigin() + validateSameOrigin() — internal only
+    └── OriginValidator.kt     # Origin checks — internal only
 ```
 
 ## Public API
@@ -53,6 +53,9 @@ A sealed class with three subtypes:
 `validateSameOrigin(serverBaseUrl, pollEndpoint, loginUrl): String?`
 : Compares origins. Returns an error message if any mismatch is found, `null` if all match.
 
+`validateCredentialServer(serverBaseUrl, credentialServer): String?`
+: Checks the `server` URL returned with the credentials. Returns an error message on mismatch, `null` on match.
+
 ## Flow of States
 
 ```
@@ -74,9 +77,11 @@ loginFlow(serverUrl)
        ▼
   Poll loop (every pollIntervalMs)
        │
-       ├─ 200 OK ──────────────────► Authenticated(server, loginName, appPassword)
+       ├─ 2xx, server origin mismatch ► Failed("Credential server origin does not match server")
        │
-       ├─ non-200 ─────────────────► (continue polling)
+       ├─ 2xx ─────────────────────► Authenticated(server, loginName, appPassword)
+       │
+       ├─ non-2xx, incl. redirects ► (continue polling)
        │
        └─ timeout ─────────────────► Failed("Login timed out. Please try again.")
 ```
@@ -88,6 +93,16 @@ loginFlow(serverUrl)
 After the init response is parsed, `validateSameOrigin()` is called before emitting any state. If the `poll.endpoint` or `login` URL in the server's JSON response differs in scheme, host, or port from the original `serverUrl`, the flow terminates with `Failed`.
 
 **Why**: A compromised or malicious server could return a `poll.endpoint` on an attacker-controlled host. Without this check, the poll token (which is effectively a one-time session credential) would be sent to the attacker.
+
+The `server` URL returned with the credentials is checked the same way by `validateCredentialServer()` before `Authenticated` is emitted.
+
+**Why**: Consumers store this URL and send the app password to it. A different host or an `http://` downgrade would expose the password.
+
+### No Redirects
+
+The OkHttp client never follows redirects. A redirect on init is a non-2xx response and ends in `Failed`; a redirect while polling counts as "not ready".
+
+**Why**: The origin check only covers URLs in the JSON response. OkHttp would replay the poll token to the target of a 307/308 redirect, and accept a login URL or credentials from it, even on another host or over cleartext HTTP.
 
 ### Timeout
 

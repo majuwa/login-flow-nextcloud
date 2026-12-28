@@ -94,6 +94,8 @@ val loginFlow = NextcloudLoginFlow(
 ## Security Design
 
 - **Same-origin check**: After initiating the flow, the library validates that the `poll.endpoint` and `login` URL in the server's JSON response share the same `scheme://host[:port]` as the original server URL. A mismatch immediately emits `LoginFlowState.Failed` and stops the flow, preventing a compromised server from redirecting credentials to an attacker.
+- **Credential server check**: The `server` URL returned with the credentials must share that origin too, so an app never stores an address that would send the app password to another host or over cleartext HTTP.
+- **No redirects**: HTTP redirects are never followed, because they could carry the poll token to another origin. Pass the server's final URL to `loginFlow()`.
 - **Timeout**: Polling is bounded by `maxPollDurationMs` to prevent indefinite blocking.
 - **`.use {}` for responses**: OkHttp response bodies are always closed via `.use {}` to prevent resource leaks.
 - **No secrets in source**: Credentials are passed via environment variables or `gpr.properties` (which is git-ignored).

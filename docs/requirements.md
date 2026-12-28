@@ -28,4 +28,6 @@
 | NFR-08 | Library published to GitHub Packages (`de.majuwa.android:login-flow-nextcloud`) | Implemented |
 | NFR-09 | CI runs formatting checks, static analysis and tests on pushes and pull requests to `main` | Implemented |
 | NFR-10 | Secrets not committed to source control | Policy |
-| NFR-11 | Unit tests cover origin validation, timeout, happy path, non-2xx init, WaitingForBrowser ordering | Implemented |
+| NFR-11 | Unit tests cover origin validation, redirects, timeout, happy path, non-2xx init, WaitingForBrowser ordering | Implemented |
+| NFR-12 | HTTP redirects are never followed during init or polling | Implemented |
+| NFR-13 | `server` URL returned with the credentials must match `scheme://host[:port]` of server | Implemented |

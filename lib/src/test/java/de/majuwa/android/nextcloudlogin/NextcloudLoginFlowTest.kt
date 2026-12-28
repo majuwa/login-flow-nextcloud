@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
@@ -219,5 +220,108 @@ class NextcloudLoginFlowTest {
         assertFalse("appPassword must not appear in toString", str.contains("super-secret-token"))
         assertFalse("loginName must not appear in toString", str.contains("alice"))
         assertTrue("server should appear in toString", str.contains("example.com"))
+    }
+
+    @Test
+    fun `loginFlow does not follow redirects on init`() =
+        withOtherServer { other ->
+            for (code in REDIRECT_CODES) {
+                mockWebServer.enqueue(redirect(code, other))
+                other.enqueue(initResponse())
+
+                val states =
+                    NextcloudLoginFlow(
+                        pollIntervalMs = 10,
+                        maxPollDurationMs = 50,
+                    ).loginFlow(serverUrl).toList()
+
+                assertEquals(listOf(LoginFlowState.Failed("Server responded $code")), states)
+                assertEquals("Redirect $code must not be followed", 0, other.requestCount)
+            }
+        }
+
+    @Test
+    fun `loginFlow does not send poll token to redirect target`() =
+        withOtherServer { other ->
+            mockWebServer.enqueue(initResponse())
+            REDIRECT_CODES.forEach { mockWebServer.enqueue(redirect(it, other)) }
+            mockWebServer.enqueue(credentialsResponse(serverUrl))
+
+            val states = NextcloudLoginFlow(pollIntervalMs = 10).loginFlow(serverUrl).toList()
+
+            assertEquals("Redirects must not be followed", 0, other.requestCount)
+            assertTrue("Polling must continue after redirects", states.last() is LoginFlowState.Authenticated)
+        }
+
+    @Test
+    fun `loginFlow fails when credential server origin differs from server`() =
+        runTest {
+            val port = mockWebServer.port
+            val host = mockWebServer.hostName
+            val mismatches =
+                listOf(
+                    "https://attacker.example.com",
+                    "https://$host:$port",
+                    "http://$host:${port + 1}",
+                    "not a url",
+                )
+            for (server in mismatches) {
+                mockWebServer.enqueue(initResponse())
+                mockWebServer.enqueue(credentialsResponse(server))
+
+                val states = NextcloudLoginFlow(pollIntervalMs = 10).loginFlow(serverUrl).toList()
+
+                assertEquals(
+                    "Must reject $server",
+                    LoginFlowState.Failed("Credential server origin does not match server"),
+                    states.last(),
+                )
+                assertFalse(states.any { it is LoginFlowState.Authenticated })
+            }
+        }
+
+    @Test
+    fun `loginFlow accepts credential server with a path on the same origin`() =
+        runTest {
+            mockWebServer.enqueue(initResponse())
+            mockWebServer.enqueue(credentialsResponse(mockWebServer.url("/nextcloud/").toString()))
+
+            val states = NextcloudLoginFlow(pollIntervalMs = 10).loginFlow(serverUrl).toList()
+
+            val authenticated = states.last() as LoginFlowState.Authenticated
+            assertEquals(mockWebServer.url("/nextcloud").toString(), authenticated.server)
+        }
+
+    private fun withOtherServer(block: suspend (MockWebServer) -> Unit) =
+        runTest {
+            val other = MockWebServer()
+            other.start()
+            try {
+                block(other)
+            } finally {
+                other.shutdown()
+            }
+        }
+
+    private fun redirect(
+        code: Int,
+        target: MockWebServer,
+    ) = MockResponse().setResponseCode(code).setHeader("Location", target.url("/redirected").toString())
+
+    private fun initResponse() =
+        MockResponse().setBody(
+            """
+            {
+              "poll": {"token": "tok123", "endpoint": "${mockWebServer.url("/poll")}"},
+              "login": "${mockWebServer.url("/login")}"
+            }
+            """.trimIndent(),
+        )
+
+    private fun credentialsResponse(server: String) =
+        MockResponse().setBody("""{"server":"$server","loginName":"alice","appPassword":"app-pw"}""")
+
+    private companion object {
+        val REDIRECT_CODES = listOf(301, 302, 303, 307, 308)
     }
 }

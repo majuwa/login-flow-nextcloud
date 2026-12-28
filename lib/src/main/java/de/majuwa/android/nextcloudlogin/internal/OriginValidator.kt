@@ -39,3 +39,21 @@ internal fun validateSameOrigin(
     }
     return null
 }
+
+/**
+ * Returns an error message when [credentialServer], the server URL returned with the credentials,
+ * does not share the origin of [serverBaseUrl], or `null` when it does.
+ *
+ * Prevents consumers from later sending the app password to another host or over cleartext HTTP.
+ */
+internal fun validateCredentialServer(
+    serverBaseUrl: String,
+    credentialServer: String,
+): String? {
+    val serverOrigin = buildOrigin(serverBaseUrl)
+    return if (serverOrigin.isBlank() || buildOrigin(credentialServer) != serverOrigin) {
+        "Credential server origin does not match server"
+    } else {
+        null
+    }
+}

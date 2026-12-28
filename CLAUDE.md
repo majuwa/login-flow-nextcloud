@@ -35,7 +35,7 @@ lib/src/main/java/de/majuwa/android/nextcloudlogin/
 ├── LoginFlowState.kt          # Sealed class with flow states
 ├── NextcloudLoginFlow.kt      # Main entry point
 └── internal/
-    └── OriginValidator.kt     # buildOrigin() + validateSameOrigin()
+    └── OriginValidator.kt     # buildOrigin(), validateSameOrigin(), validateCredentialServer()
 ```
 
 ## Coding Standards
@@ -50,6 +50,8 @@ lib/src/main/java/de/majuwa/android/nextcloudlogin/
 ## Security Conventions
 
 - **Same-origin validation** must be performed on every `loginFlow()` call, before emitting `WaitingForBrowser`. This prevents a rogue server from redirecting credentials to an attacker.
+- **Credential server validation**: The `server` URL returned with the credentials must pass `validateCredentialServer()` before `Authenticated` is emitted.
+- **No redirects**: The OkHttp client must not follow redirects; they bypass the origin checks and can leak the poll token.
 - **Timeout**: The poll loop is bounded by `maxPollDurationMs`. Never poll indefinitely.
 - **No secrets in source**: Credentials (GitHub token) are provided via environment variables or `gpr.properties` (git-ignored).
 
