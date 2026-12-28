@@ -40,12 +40,12 @@ Use a personal access token (classic) with only the `read:packages` scope. Alter
 
 **Kotlin DSL:**
 ```kotlin
-implementation("de.majuwa.android:login-flow-nextcloud:0.0.1")
+implementation("de.majuwa.android:login-flow-nextcloud:0.0.2")
 ```
 
 **Groovy DSL:**
 ```groovy
-implementation 'de.majuwa.android:login-flow-nextcloud:0.0.1'
+implementation 'de.majuwa.android:login-flow-nextcloud:0.0.2'
 ```
 
 ## Usage
