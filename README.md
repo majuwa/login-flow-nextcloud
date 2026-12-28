@@ -26,13 +26,15 @@ maven {
 }
 ```
 
-Store your GitHub credentials locally (never commit these):
+Store your GitHub credentials in the `gradle.properties` file in your Gradle user home, **not** in the project's own `gradle.properties`, which is usually committed:
 
 ```properties
-# gpr.properties  — add to .gitignore
+# ~/.gradle/gradle.properties  (Windows: %USERPROFILE%\.gradle\gradle.properties)
 gpr.user=your-github-username
 gpr.token=ghp_your_personal_access_token
 ```
+
+Use a personal access token (classic) with only the `read:packages` scope. Alternatively, set the `GITHUB_ACTOR` and `GITHUB_TOKEN` environment variables, for example in CI.
 
 ### 2. Add the dependency
 
@@ -98,7 +100,7 @@ val loginFlow = NextcloudLoginFlow(
 - **No redirects**: HTTP redirects are never followed, because they could carry the poll token to another origin. Pass the server's final URL to `loginFlow()`.
 - **Timeout**: Polling is bounded by `maxPollDurationMs` to prevent indefinite blocking.
 - **`.use {}` for responses**: OkHttp response bodies are always closed via `.use {}` to prevent resource leaks.
-- **No secrets in source**: Credentials are passed via environment variables or `gpr.properties` (which is git-ignored).
+- **No secrets in source**: Credentials are passed via environment variables or `~/.gradle/gradle.properties`, which is outside the repository.
 
 ## Development
 
